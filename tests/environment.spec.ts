@@ -159,6 +159,13 @@ describe('ticket directory check', () => {
     expect(error).toBeInstanceOf(CliError)
     expect(error).toMatchObject({ message: 'nope', exitCode: 3 })
   })
+  it('reports how a silent command ended without echoing its arguments', async () => {
+    const failing = ['sh', '-c', 'exit 3', 'a-secret-argument']
+    const error = await runAsWorker(subprocess(join(dir, 'global')), failing, dir, signal).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(CliError)
+    expect(error).toMatchObject({ message: 'sh exited with 3', exitCode: 3 })
+    expect(String((error as Error).message)).not.toContain('a-secret-argument')
+  })
 })
 
 describe('the repository the host\'s environment names', () => {
