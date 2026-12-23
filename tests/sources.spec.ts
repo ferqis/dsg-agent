@@ -458,6 +458,18 @@ describe('github source', () => {
     expect(h.store.tickets.get('t5')!.follows).toEqual([{ thread: 'github:21', own: true }, { thread: 'github:22', own: true }])
     h.store.close()
   })
+  it('follows a reopened PR that started the ticket again, though a person opened it', async () => {
+    const h = host()
+    const origin: Trigger = { id: 'source-30', source: 'github', threads: [{ source: 'github', id: '30' }], actor: { source: 'github', id: 'carol' },
+      human: true, at: '2026-09-01T00:00:00Z', text: 'Please fix this', channel: githubChannel(30, 'https://github.com/acme/widgets/pull/30#issuecomment-1'),
+      meta: { number: 30, isPr: true, kind: 'pull' } }
+    h.store.triggers.save(origin)
+    h.store.tickets.save({ ...openTicket('t6'), execution: execution('fix-6'), origin: { triggerId: origin.id, triggerIds: [origin.id] },
+      follows: [{ thread: 'github:31', own: true }, { thread: 'github:30', own: false, closed: { at: '2026-09-02T00:00:00.000Z', outcome: 'closed' } }] })
+    await observePull(h, openPull(30))
+    expect(h.store.tickets.get('t6')!.follows).toEqual([{ thread: 'github:31', own: true }, { thread: 'github:30', own: false }])
+    h.store.close()
+  })
   it('ends a ticket when its own PR merges, though the PR it started from is still open', async () => {
     const h = host()
     h.store.tickets.save({ id: 't4', title: 'four', decisionId: 'd4', mandate: { strength: 'explicit', policyVersion: '', basis: { via: 'listed' }, actor: { source: 'github', id: 'alice' }, scope: '' }, channels: [githubChannel(30, 'https://github.com/acme/widgets/pull/30#issuecomment-1')], assignments: [{ id: 'a1', state: 'running', createdAt: '2026-09-01T00:00:00Z' }], inputs: [], undelivered: [], execution: execution('fix-4'), origin: { triggerId: 'x', triggerIds: [] }, createdAt: '2026-09-01T00:00:00Z', updatedAt: '2026-09-01T00:00:00Z' })
