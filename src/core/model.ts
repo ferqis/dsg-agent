@@ -325,11 +325,15 @@ export const runningAssignment = (ticket: Ticket): Assignment | undefined => tic
  */
 export function reached(ticket: Ticket, trigger: Trigger, thread: (key: string) => Thread | undefined, context = true): boolean {
   if (ticket.origin.triggerId === trigger.id) return true
-  const input = ticket.inputs.some(item => item.kind === 'trigger' && item.triggerId === trigger.id)
-  return trigger.threads.some(ref => {
+  if (trigger.threads.some(ref => {
     const current = thread(threadKey(ref))
     return current?.subscriptions.includes(ticket.id) === true && (context || !current.context?.includes(ticket.id))
-  }) || (input && (context || !trigger.threads.every(ref => thread(threadKey(ref))?.context?.includes(ticket.id))))
+  })) return true
+  // A ticket keeps deciding a message it received as an Input, such as one it was routed by hand or had routed before it
+  // dropped its Subscription; with `context` false, not one it only read on a Thread it follows for context: the Input
+  // records whether it reached the ticket as its own, and every Thread of the Trigger marks a context follow.
+  return ticket.inputs.some(item => item.kind === 'trigger' && item.triggerId === trigger.id
+    && (context || (!item.context && !trigger.threads.every(ref => thread(threadKey(ref))?.context?.includes(ticket.id)))))
 }
 export const latestAssignment = (ticket: Ticket): Assignment | undefined => ticket.assignments.at(-1)
 /** The latest report any of a ticket's Assignments made, which is what the ticket last said. */

@@ -455,6 +455,16 @@ describe('context threads and notes', () => {
     h.engine.receive(trigger('4', { threads: [{ source: 'chat', id: 'issue' }] }))
     expect(h.repo.tickets.get(ticketId)!.ended).toBeUndefined()
   })
+  it('refuses an acknowledgement for a message on a Thread it follows only for context, though the message is on another Thread too', () => {
+    const h = harness()
+    const ticketId = accepted(h).ticketId!
+    h.engine.followForContext(ticketId, { source: 'chat', id: 'issue' })
+    // The message is on the context Thread and on one the ticket does not follow.
+    h.engine.receive(trigger('2', { threads: [{ source: 'chat', id: 'issue' }, { source: 'chat', id: 'elsewhere' }] })); h.settle()
+    expect(h.repo.triggers.disposition('2')).toMatchObject({ fanout: [ticketId], context: [ticketId] })
+    expect(() => h.engine.reply({ purpose: 'acknowledgement', ticketId, triggerId: '2', text: 'On it' }))
+      .toThrow(new UserError('notReached'))
+  })
   it('counts a message on a Thread a ticket follows only for context as none of its follow-ups, and lifts no block with it', () => {
     const h = harness()
     const owner = accepted(h).ticketId!
