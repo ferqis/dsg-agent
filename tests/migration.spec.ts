@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { SCHEMA_VERSION, Store } from '../src/app/store.ts'
 import { KV } from '../src/kv.ts'
 import { basisOf, reasonsOf, withoutCopies } from '../src/app/migration.ts'
-import { Prompts, composePrompt, defaultPrompts } from '../src/app/prompts.ts'
+import { Prompts, builtInBase, composePrompt, defaultPrompts } from '../src/app/prompts.ts'
 import { masterPrompt } from '../src/app/context.ts'
 
 let directory: string
@@ -269,6 +269,15 @@ it('writes saved team sections and skills under current names: earlier project n
   expect(current.skills.notes).toBe('Load dsh-superagent-github; cd "$DSH_SUPERAGENT_DIR". List with orchestrator_read tickets, then orchestrator_read ticket/<id>.')
   // The four routing tools are one.
   expect(current.skills.routing).toBe('Accept with orchestrator_route (kind accept); stop with orchestrator_route (kind stop), never orchestrator_route (kind ignore).')
+  store.close()
+})
+
+it('keeps the overrides of built-in parts in a saved prompt version it rewrites', () => {
+  const overrides = { 'runtime/dispatch': { text: '## dispatch\nAccept what the team asked for.', base: builtInBase('an earlier dispatch') } }
+  const store = opened({ 'prompt-version:1': { revision: 1, previousRevision: 0, savedAt: '', source: 'panel', config: { ...defaultPrompts(), overrides } },
+    'prompt-revision': 1, 'prompt-settings-text': 1 })
+  const prompts = new Prompts(store, () => 100000, () => undefined, () => true)
+  expect(prompts.version(1).config.overrides).toEqual(overrides)
   store.close()
 })
 
