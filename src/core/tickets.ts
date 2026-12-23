@@ -349,8 +349,10 @@ export class Tickets extends EnginePart {
     const why = reason && reason !== outcome ? { reason } : {}
     const until = readUntil(ticket)
     const waiting = this.triggersOf(ticket, ticket.undelivered)
-    const left = this.untaken(ticket, ticket.inputs.flatMap(input => input.kind === 'trigger'
-      && (!readBefore(input, until) || ticket.undelivered.includes(input.id)) ? [input.id] : []))
+    // An Input still waiting for delivery is unread unless the worker's Session took it into a step before that delivery was recorded.
+    const unread = (input: Extract<TicketInput, { kind: 'trigger' }>): boolean => !readBefore(input, until)
+      || (ticket.undelivered.includes(input.id) && input.readAt === undefined)
+    const left = this.untaken(ticket, ticket.inputs.flatMap(input => input.kind === 'trigger' && unread(input) ? [input.id] : []))
     // An end dated earlier, such as a PR's merge, does not move the ticket's last change back.
     ticket.ended = { at, by, outcome, ...why }; ticket.undelivered = []; ticket.updatedAt = this.now()
     delete ticket.attention; delete ticket.delivery
