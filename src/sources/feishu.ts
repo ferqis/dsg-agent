@@ -132,8 +132,11 @@ export const inject = ['orchestrator']
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.orchestrator.sources.register(feishuKind), 'feishu: source kind')
   ctx.effect(() => {
+    const source = sourceContext(ctx.orchestrator, feishuKind)
     const controller = new AbortController()
-    const running = runFeishu(sourceContext(ctx.orchestrator, feishuKind), controller.signal)
+    // Unhandled rejections terminate the DSH process, so a failure escaping a loop is reported as source health instead.
+    const running = runFeishu(source, controller.signal)
+      .catch((error: unknown) => { controller.abort(); source.report('feishu', { state: 'error', detail: String(error) }) })
     return async () => { controller.abort(); await running }
   })
 }
