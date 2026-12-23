@@ -1515,6 +1515,13 @@ describe('what a worker read', () => {
     h.tick(1); h.engine.report(ticketId, { state: 'dropped', summary: 'Nothing to do' })
     expect(pending()).toEqual([])
   })
+  it('counts a message the worker\'s Session took into a step as read at a dropped report even when its delivery was never recorded', () => {
+    const { h, ticketId, message, pending } = resumed()
+    // The Session takes the message into the step its arrival starts; the Executor records no delivery of it before the report.
+    h.engine.inputsRead(ticketId, [message])
+    h.tick(1); h.engine.report(ticketId, { state: 'dropped', summary: 'Nothing to do' })
+    expect(pending()).toEqual([])
+  })
   it('sends to Eval at a merge a message that reached the worker after its last step, which no step took before its turn ended', () => {
     const h = harness()
     const ticketId = accepted(h).ticketId!
