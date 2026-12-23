@@ -56,6 +56,8 @@ export function migrateTo11(store: Store): void {
     const evaluating = thread.evaluating
     if (evaluating) step(`thread ${thread.key}`, () => { store.threads.save({ ...thread, evaluating: { ...evaluating, basis: basisOf(evaluating.basis as unknown) } }) })
   }
+  // Normalize the Triggers' times before the Thread backfill reads them, which orders Triggers by `at` and compares it.
+  step('the Triggers\' times', () => { triggerTimes(store) })
   step('the Threads\' activity times', () => { backfillThreadTimes(store) })
   // Worker-readable input keys are now prefixed with `ticket/` instead of `task/`; keep any key already written under `ticket/`.
   for (const name of store.keys('task/')) {
@@ -87,7 +89,6 @@ export function migrateTo11(store: Store): void {
     step(`ticket ${String(row.id)}`, () => { store.tickets.save(withoutCopies(JSON.parse(String(row.value)) as Stored)) })
   }
   step('the reasons', () => { reasonsAsCodes(store) })
-  step('the Triggers\' times', () => { triggerTimes(store) })
 }
 /**
  * Normalize trigger and thread timestamps to fixed-width millisecond ISO strings so lexicographical text order matches

@@ -471,6 +471,19 @@ it('dates each Thread from its Triggers, and keeps every Trigger\'s time in the 
   store.close()
 })
 
+it('dates a Thread from a Trigger stored in whole seconds as the earlier one, not the later text', () => {
+  const path = join(directory, 'db.sqlite')
+  const comment = (id: string, at: string) => ({ id, source: 'github', threads: [{ source: 'github', id: '7' }], actor, human: true, at, text: id, meta: {} })
+  // GitHub's whole second sorts after `.000Z`, though it is half a second older.
+  const triggers = [comment('early', '2026-10-01T00:00:00Z'), comment('late', '2026-10-01T00:00:00.500Z')]
+  schema10(path, {}, { trigger: triggers,
+    thread: [{ key: 'github:7', ref: { source: 'github', id: '7' }, createdAt: '2026-10-01T00:00:00.500Z', subscriptions: [], correlated: [], pending: [], meta: {} }] })
+  indexed(path, triggers)
+  const store = new Store(path)
+  expect(store.threads.get('github:7')).toMatchObject({ createdAt: '2026-10-01T00:00:00.000Z', lastAt: '2026-10-01T00:00:00.500Z' })
+  store.close()
+})
+
 it('names the ticket it stopped at when a ticket does not read, and leaves the database at schema 10 as it was', () => {
   const path = join(directory, 'db.sqlite')
   const { inputs: _inputs, ...broken } = ticket10('t9')
